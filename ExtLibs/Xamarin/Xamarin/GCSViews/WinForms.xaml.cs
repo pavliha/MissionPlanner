@@ -431,6 +431,7 @@ namespace Xamarin.GCSViews
                 StartThreads();
 
                 XplatUIMine.GetInstance().Keyboard = new Keyboard(Entry);
+                StartDebugApi();
                 start = true;
             }
 
@@ -1015,6 +1016,48 @@ namespace Xamarin.GCSViews
 
                 canvas.Scale((float) scale.Width, (float) scale.Height);
 
+                DrawForms(canvas);
+
+                if (Device.RuntimePlatform != Device.macOS && Device.RuntimePlatform != Device.UWP)
+                {
+                    canvas.ClipRect(
+                        SKRect.Create(0, 0, Screen.PrimaryScreen.Bounds.Width,
+                            Screen.PrimaryScreen.Bounds.Height), (SKClipOperation) 5);
+
+                    var path = new SKPath();
+
+                    path.MoveTo(cursorPoints.First());
+                    cursorPoints.ForEach(a => path.LineTo(a));
+                    path.Transform(new SKMatrix(1, 0, XplatUI.driver.MousePosition.X, 0, 1,
+                        XplatUI.driver.MousePosition.Y, 0, 0, 1));
+
+                    canvas.DrawPath(path,
+                        new SKPaint()
+                            {Color = SKColors.White, Style = SKPaintStyle.Fill, StrokeJoin = SKStrokeJoin.Miter});
+                    canvas.DrawPath(path,
+                        new SKPaint()
+                            {Color = SKColors.Black, Style = SKPaintStyle.Stroke, StrokeJoin = SKStrokeJoin.Miter, IsAntialias = true});
+                }
+
+                if (Device.RuntimePlatform != Device.macOS)
+                    canvas.DrawText("" + DateTime.Now.ToString("HH:mm:ss.fff"),
+                        new SKPoint(10, 10), new SKPaint() {Color = SKColor.Parse("ffff00")});
+
+                canvas.Flush();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine(ex);
+            }
+            finally
+            {
+
+            }
+        }
+
+        static void DrawForms(SKCanvas canvas)
+        {
+            {
                 foreach (Form form in Application.OpenForms.Select(a=>a).ToArray())
                 {
                     if (form.IsHandleCreated)
@@ -1044,41 +1087,6 @@ namespace Xamarin.GCSViews
                         if (ctlmenu != null)
                             FormsRender.DrawOntoCanvas(hw.ClientWindow, canvas, true);
                 }
-
-                if (Device.RuntimePlatform != Device.macOS && Device.RuntimePlatform != Device.UWP)
-                {
-                    canvas.ClipRect(
-                        SKRect.Create(0, 0, Screen.PrimaryScreen.Bounds.Width,
-                            Screen.PrimaryScreen.Bounds.Height), (SKClipOperation) 5);
-
-                    var path = new SKPath();
-            
-                    path.MoveTo(cursorPoints.First());
-                    cursorPoints.ForEach(a => path.LineTo(a));
-                    path.Transform(new SKMatrix(1, 0, XplatUI.driver.MousePosition.X, 0, 1,
-                        XplatUI.driver.MousePosition.Y, 0, 0, 1));
-
-                    canvas.DrawPath(path,
-                        new SKPaint()
-                            {Color = SKColors.White, Style = SKPaintStyle.Fill, StrokeJoin = SKStrokeJoin.Miter});
-                    canvas.DrawPath(path,
-                        new SKPaint()
-                            {Color = SKColors.Black, Style = SKPaintStyle.Stroke, StrokeJoin = SKStrokeJoin.Miter, IsAntialias = true});
-                }
-
-                if (Device.RuntimePlatform != Device.macOS)
-                    canvas.DrawText("" + DateTime.Now.ToString("HH:mm:ss.fff"),
-                        new SKPoint(10, 10), new SKPaint() {Color = SKColor.Parse("ffff00")});
-
-                canvas.Flush();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine(ex);
-            }
-            finally
-            {
-               
             }
         }
 
