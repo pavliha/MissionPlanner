@@ -54,7 +54,7 @@ jobs:
           msbuild -ver
           dotnet --version
           dotnet --list-sdks
-          msbuild -v:m -restore  -p:Configuration=Release "ExtLibs\Xamarin\Xamarin.MacOS\Xamarin.MacOS.csproj"
+          msbuild -v:m -restore  -p:Configuration=Release -p:XamMacArch="x86_64,ARM64" "ExtLibs\Xamarin\Xamarin.MacOS\Xamarin.MacOS.csproj"
 
       - name: Sign
         if: ${{ env.MACOS_CERTIFICATE != '' }}
