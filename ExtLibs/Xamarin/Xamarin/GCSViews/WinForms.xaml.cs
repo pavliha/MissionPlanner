@@ -82,8 +82,11 @@ namespace Xamarin.GCSViews
             Console.WriteLine("Final Size " + size);
 
             if (Device.RuntimePlatform == Device.macOS)
+            {
+                Hwnd.PaintScale = (float) Device.Info.ScalingFactor;
                 SkCanvasView.SizeChanged += (sender, args) =>
                     Resize((int) SkCanvasView.Width, (int) SkCanvasView.Height);
+            }
 
             Instance = this;
             try
