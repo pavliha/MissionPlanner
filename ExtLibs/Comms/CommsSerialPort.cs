@@ -311,9 +311,16 @@ namespace MissionPlanner.Comms
                 }
 
                 // a port removed mid-enumeration can leave a null entry, which ComboBox.Items.AddRange rejects
-                return allPorts.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct().ToArray();
+                var named = allPorts.Where(p => !string.IsNullOrWhiteSpace(p)).Distinct();
+                return (RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? named.Where(IsMacConnectablePort) : named)
+                    .ToArray();
             }
         }
+
+        private static readonly string[] MacSystemPorts = {"Bluetooth-Incoming-Port", "debug-console", "wlan-debug"};
+
+        private static bool IsMacConnectablePort(string port) =>
+            (port.StartsWith("/dev/cu.") || !port.StartsWith("/dev/")) && !MacSystemPorts.Any(port.EndsWith);
 
         /// <summary>
         /// System.IO.Ports.SerialPort.GetPortNames with a timeout. On Windows it reads
