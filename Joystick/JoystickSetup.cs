@@ -117,6 +117,8 @@ namespace MissionPlanner.Joystick
                     this.Width = ax.Right;
             }
 
+            CHK_elevons.Left = Controls.OfType<JoystickAxis>().Max(axis => axis.Right) + 7;
+
             this.ResumeLayout();
 
             if (MainV2.joystick != null && MainV2.joystick.enabled)

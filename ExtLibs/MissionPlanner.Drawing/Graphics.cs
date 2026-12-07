@@ -907,10 +907,17 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
             var crowded = lines.Length > 1 && layoutRectangle.Height > 0 &&
                           lines.Length * font.Height > layoutRectangle.Height;
             var lineHeight = crowded
-                ? Math.Max(textPaint.TextSize, layoutRectangle.Height / lines.Length)
+                ? layoutRectangle.Height / lines.Length
                 : font.Height;
             if (crowded && format.LineAlignment == StringAlignment.Center)
                 layoutRectangle.Y += (lines.Length * (font.Height - lineHeight)) / 2;
+            if (crowded && lineHeight * 0.85f < textPaint.TextSize)
+            {
+                var fitted = lineHeight * 0.85f;
+                if (format.Alignment == StringAlignment.Center)
+                    layoutRectangle.X += textBounds.Width * (1 - fitted / textPaint.TextSize) / 2;
+                textPaint.TextSize = fitted;
+            }
             int a=0;
             foreach (var line in lines)
             {
