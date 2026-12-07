@@ -42,5 +42,5 @@ notarize:
     xcrun stapler staple "{{dmg}}"
     spctl --assess --type open --context context:primary-signature --verbose=2 "{{dmg}}"
 
-release tag: sign dmg notarize
+release tag=("mac-" + datetime("%Y.%m.%d")): sign dmg notarize
     gh release create "{{tag}}" "{{dmg}}" -R "{{repo}}" --target "$(git rev-parse HEAD)" --title "Mission Planner for macOS ({{tag}})" --notes "Unofficial macOS build of Mission Planner, signed and notarized. Runs natively on Apple Silicon and Intel Macs. Open the disk image and drag Mission Planner to Applications."
