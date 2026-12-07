@@ -154,6 +154,8 @@ namespace MissionPlanner.Joystick
             this.Controls.Add(this.BUT_save);
             this.Controls.Add(this.CMB_joysticks);
             resources.ApplyResources(this, "$this");
+            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.Name = "JoystickSetup";
             this.FormClosed += new System.Windows.Forms.FormClosedEventHandler(this.JoystickSetup_FormClosed);
             this.Load += new System.EventHandler(this.Joystick_Load);

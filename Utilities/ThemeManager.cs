@@ -299,6 +299,9 @@ namespace MissionPlanner.Utilities
 
             //Copy color values to the ThemeManager color variables
             ThemeManager.thmColor.SetTheme();
+#if LIB
+            XplatUIMine.SetFlatPalette(BGColor, TextColor);
+#endif
             Settings.Instance["theme"] = ThemeManager.thmColor.strThemeName;
         }
 
