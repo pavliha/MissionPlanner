@@ -25,6 +25,10 @@ namespace MissionPlanner.Controls
         internal Color _ColorMouseOver;
         internal Color _ColorMouseDown;
 
+        static readonly bool MacStyle = System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.OSX);
+
+        static readonly Color MacFill = Color.FromArgb(0x5E, 0x5E, 0x61);
+
         bool inOnPaint = false;
 
         [System.ComponentModel.Browsable(true), System.ComponentModel.Category("Colors")]
@@ -85,7 +89,7 @@ namespace MissionPlanner.Controls
 
                 Rectangle outside = new Rectangle(0, 0, this.Width, this.Height);
 
-                LinearGradientBrush linear = new LinearGradientBrush(outside, BGGradTop, BGGradBot, LinearGradientMode.Vertical);
+                LinearGradientBrush linear = new LinearGradientBrush(outside, MacStyle ? MacFill : BGGradTop, MacStyle ? MacFill : BGGradBot, LinearGradientMode.Vertical);
 
                 Pen mypen = new Pen(Outline, 1);
 
@@ -93,7 +97,7 @@ namespace MissionPlanner.Controls
 
                 float wid = this.Height / 3f;
 
-                wid = 1;
+                wid = MacStyle ? Math.Min(12, this.Height / 2f) : 1;
 
                 int width = this.Width - 1;
                 int height = this.Height - 1;
@@ -116,9 +120,10 @@ namespace MissionPlanner.Controls
 
                 gr.FillPath(linear, outline);
 
-                gr.DrawPath(mypen, outline);
+                if (!MacStyle)
+                    gr.DrawPath(mypen, outline);
 
-                SolidBrush mybrush = this.Enabled ? new SolidBrush(TextColor) : new SolidBrush(TextColorNotEnabled);
+                SolidBrush mybrush = MacStyle ? new SolidBrush(this.Enabled ? Color.White : Color.Gray) : this.Enabled ? new SolidBrush(TextColor) : new SolidBrush(TextColorNotEnabled);
 
                 if (_mouseover)
                 {
