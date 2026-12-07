@@ -84,6 +84,7 @@ namespace Xamarin.GCSViews
             if (Device.RuntimePlatform == Device.macOS)
             {
                 Hwnd.PaintScale = (float) Device.Info.ScalingFactor;
+                GMap.NET.WindowsForms.GMapControl.DisplayScale = Hwnd.PaintScale;
                 SkCanvasView.SizeChanged += (sender, args) =>
                     Resize((int) SkCanvasView.Width, (int) SkCanvasView.Height);
             }

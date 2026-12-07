@@ -1382,6 +1382,8 @@ namespace GMap.NET.WindowsForms
 
 #if !PocketPC
         float? MapRenderTransform = null;
+
+        public static float DisplayScale = 1;
 #endif
 
         public Color EmptyMapBackground = Color.WhiteSmoke;
@@ -2685,7 +2687,14 @@ namespace GMap.NET.WindowsForms
 
 #if !PocketPC
                     double remainder = value % 1;
-                    if (ScaleMode == ScaleModes.Fractional && remainder != 0)
+                    int denserStep = (int) Math.Floor(zoomReal) + 1;
+                    if (DisplayScale >= 2 && denserStep <= (MapProvider.MaxZoom ?? MaxZoom))
+                    {
+                        Core.TileAreaScale = 2;
+                        MapRenderTransform = (float) Math.Pow(2d, zoomReal - denserStep);
+                        ZoomStep = denserStep;
+                    }
+                    else if (ScaleMode == ScaleModes.Fractional && remainder != 0)
                     {
                         float scaleValue = (float) Math.Pow(2d, remainder);
                         {

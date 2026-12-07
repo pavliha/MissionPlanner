@@ -40,6 +40,7 @@ namespace GMap.NET.Internals
       public bool VirtualSizeEnabled = false;
 
       public GSize sizeOfMapArea;
+      public int TileAreaScale = 1;
       public GSize minOfTiles;
       public GSize maxOfTiles;
 
@@ -481,8 +482,8 @@ namespace GMap.NET.Internals
          }
          else
          {
-            sizeOfMapArea.Width = 1 + (Width / Provider.Projection.TileSize.Width) / 2;
-            sizeOfMapArea.Height = 1 + (Height / Provider.Projection.TileSize.Height) / 2;
+            sizeOfMapArea.Width = 1 + (Width * TileAreaScale / Provider.Projection.TileSize.Width) / 2;
+            sizeOfMapArea.Height = 1 + (Height * TileAreaScale / Provider.Projection.TileSize.Height) / 2;
          }
 
          Debug.WriteLine("OnMapSizeChanged, w: " + width + ", h: " + height + ", size: " + sizeOfMapArea);
