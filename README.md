@@ -4,15 +4,24 @@
 
 ## Mission Planner for macOS
 
-This fork ships Mission Planner as a native macOS app for Intel and Apple Silicon, signed and notarized.
+**The Mission Planner you know, running natively on your Mac.**
 
-**[Download the latest macOS build](https://github.com/pavliha/MissionPlanner/releases/latest)**: open the dmg and drag Mission Planner to Applications.
+Same screens, same buttons, same workflow as on Windows. No Parallels, no Wine, no VM. Built on .NET 10 for Apple Silicon and Intel.
 
-![Flight data screen on macOS](ExtLibs/Xamarin/Xamarin.MacOS/screenshots/flight-data.jpg)
+**[Download Mission Planner for macOS](https://github.com/pavliha/MissionPlanner/releases/latest)**: open the dmg, drag Mission Planner to Applications, launch.
 
-![Flight plan screen on macOS](ExtLibs/Xamarin/Xamarin.MacOS/screenshots/flight-plan.jpg)
+![Flight Data screen running natively on macOS](ExtLibs/Xamarin/Xamarin.MacOS/screenshots/flight-data.jpg)
 
-It is an unofficial build of the upstream [ArduPilot/MissionPlanner](https://github.com/ArduPilot/MissionPlanner) with macOS fixes: Retina rendering, correct window sizing, text entry over the edited field and unclipped toolbar icons.
+![Flight Plan screen running natively on macOS](ExtLibs/Xamarin/Xamarin.MacOS/screenshots/flight-plan.jpg)
+
+### Why fly with it
+
+- **Nothing to relearn.** It is upstream Mission Planner: the same HUD, map, mission editor and setup pages, laid out exactly where your muscle memory expects them.
+- **Native speed on M-series Macs.** A universal app on .NET 10, not an emulated Windows build.
+- **Behaves like a Mac app.** Menu bar, ⌘1–⌘5 to jump between Data, Plan, Setup, Config and Simulation, full screen, ⌘, for settings, and double-click a `.waypoints` file to open it.
+- **Sharp on Retina.** Crisp text and icons, slim scrollbars, text fields you type into in place.
+
+It is an unofficial build of the upstream [ArduPilot/MissionPlanner](https://github.com/ArduPilot/MissionPlanner).
 
 Website : http://ardupilot.org/planner/
 
