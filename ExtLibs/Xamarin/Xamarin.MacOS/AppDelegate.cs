@@ -26,9 +26,10 @@ namespace Xamarin.MacOS
             var rect = new CoreGraphics.CGRect(200,200,1024,768);
             mainWindow = new NSWindow(rect, style, NSBackingStore.Buffered, false);
             NativeChrome.StyleWindow(mainWindow);
+            mainWindow.CollectionBehavior = NSWindowCollectionBehavior.FullScreenPrimary;
+            mainWindow.FrameAutosaveName = "MainWindow";
             mainWindow.DidResize += MainWindow_DidResize;
             mainWindow.WillClose += MainWindow_WillClose;
-            NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.KeyDown, KeyboardEventHandler);
 
             Test.BlueToothDevice = new BTDevice();
             Test.UsbDevices = new USBDevices();
@@ -45,13 +46,6 @@ namespace Xamarin.MacOS
             };
 
             new System.Drawing.android.android();
-        }
-
-        private NSEvent KeyboardEventHandler(NSEvent keyEvent)
-        {
-            Console.WriteLine(keyEvent.KeyCode);
-
-            return keyEvent;
         }
 
         private void MainWindow_WillClose(object sender, EventArgs e)
@@ -81,6 +75,12 @@ namespace Xamarin.MacOS
 
         public override void WillTerminate(NSNotification notification)
         {
+        }
+
+        public override void OpenFiles(NSApplication sender, string[] filenames)
+        {
+            filenames.ToList().ForEach(WinForms.OpenFile);
+            sender.ReplyToOpenOrPrint(NSApplicationDelegateReply.Success);
         }
 
         

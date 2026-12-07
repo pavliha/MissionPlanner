@@ -1,5 +1,7 @@
 using System;
+using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using MissionPlanner;
 using System.Windows.Forms;
 
@@ -102,8 +104,17 @@ namespace Xamarin.GCSViews
                 : extensions.Distinct().ToArray();
         }
 
+        static string fileToOpen;
+
         static DialogResult? ShowNativeDialog(CommonDialog dialog)
         {
+            if (dialog is OpenFileDialog requested && fileToOpen != null)
+            {
+                XplatUIMine.SetFileNames(requested, new[] {fileToOpen});
+                fileToOpen = null;
+                return DialogResult.OK;
+            }
+
             if (dialog is OpenFileDialog open && NativeOpenFiles != null)
             {
                 var files = NativeOpenFiles(open.Title, open.InitialDirectory, FilterExtensions(open.Filter),
@@ -136,11 +147,76 @@ namespace Xamarin.GCSViews
             return null;
         }
 
+        public static void SetModifiers(bool control, bool alt, bool shift) =>
+            XplatUIMine.HostModifiers = (control ? Keys.Control : Keys.None) | (alt ? Keys.Alt : Keys.None) |
+                                        (shift ? Keys.Shift : Keys.None);
+
+        public static void KeyPress(int key, string characters) => XplatUIMine.SendKey((Keys) key, characters);
+
+        const int ReadyPollMilliseconds = 500;
+
+        static bool Ready => MainV2.instance != null && MainV2.instance.IsHandleCreated &&
+                             MainV2.instance.FlightData != null && MainV2.instance.FlightPlanner != null;
+
+        public static void OpenFile(string path) =>
+            Task.Run(async () =>
+            {
+                while (!Ready)
+                    await Task.Delay(ReadyPollMilliseconds);
+                MainV2.instance.BeginInvoke((Action) (() => Open(path)));
+                XplatUIMine.PaintPending = true;
+            });
+
+        static void Open(string path)
+        {
+            var extension = Path.GetExtension(path).ToLowerInvariant();
+            if (extension == ".tlog")
+            {
+                Show("FlightData");
+                MainV2.instance.FlightData.LoadLogFile(path);
+                MainV2.instance.FlightData.BUT_playlog_Click(null, null);
+            }
+            else if (extension == ".bin" || extension == ".log")
+            {
+                var browser = new MissionPlanner.Log.LogBrowse {logfilename = path};
+                MissionPlanner.Utilities.ThemeManager.ApplyThemeTo(browser);
+                browser.Show(MainV2.instance);
+                browser.BringToFront();
+            }
+            else if (extension == ".waypoints" || extension == ".plan" || extension == ".txt")
+            {
+                Show("FlightPlanner");
+                fileToOpen = path;
+                MainV2.instance.FlightPlanner.BUT_loadwpfile_Click(null, null);
+            }
+        }
+
+        public static bool CloseTopForm()
+        {
+            var forms = Application.OpenForms.Cast<Form>().Where(form => form != MainV2.instance && form.Visible).ToList();
+            if (forms.Count == 0)
+                return false;
+            var top = forms.Last();
+            top.BeginInvoke((Action) top.Close);
+            XplatUIMine.PaintPending = true;
+            return true;
+        }
+
+        static ToolStripButton ScreenButton(string name) =>
+            name == "FlightData" ? MainV2.instance.MenuFlightData
+            : name == "FlightPlanner" ? MainV2.instance.MenuFlightPlanner
+            : name == "HWConfig" ? MainV2.instance.MenuInitConfig
+            : name == "SWConfig" ? MainV2.instance.MenuConfigTune
+            : name == "Simulation" ? MainV2.instance.MenuSimulation
+            : MainV2.instance.MenuHelp;
+
+        static void Show(string name) => ScreenButton(name).PerformClick();
+
         public static void ShowScreen(string name)
         {
             if (MainV2.instance == null || !MainV2.instance.IsHandleCreated)
                 return;
-            MainV2.instance.BeginInvoke((Action) (() => MainV2.View.ShowScreen(name)));
+            MainV2.instance.BeginInvoke((Action) (() => Show(name)));
             XplatUIMine.PaintPending = true;
         }
 

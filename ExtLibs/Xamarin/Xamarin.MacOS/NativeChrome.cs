@@ -39,6 +39,88 @@ namespace Xamarin.MacOS
 
             NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.ScrollWheel, OnScroll);
             NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.EventMagnify, OnMagnify);
+            MissionPlanner.Comms.SerialPort.GetDeviceName += UsbProductName;
+            NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.FlagsChanged, OnFlags);
+            NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.KeyDown, OnKeyDown);
+        }
+
+        static readonly Dictionary<ushort, int> SpecialKeys = new Dictionary<ushort, int>
+        {
+            {36, 0x0D}, {76, 0x0D}, {48, 0x09}, {49, 0x20}, {51, 0x08}, {117, 0x2E}, {53, 0x1B},
+            {123, 0x25}, {126, 0x26}, {124, 0x27}, {125, 0x28},
+            {115, 0x24}, {119, 0x23}, {116, 0x21}, {121, 0x22},
+            {122, 0x70}, {120, 0x71}, {99, 0x72}, {118, 0x73}, {96, 0x74}, {97, 0x75},
+            {98, 0x76}, {100, 0x77}, {101, 0x78}, {109, 0x79}, {103, 0x7A}, {111, 0x7B}
+        };
+
+        const int OemMinus = 0xBD;
+        const int OemPlus = 0xBB;
+        const int FirstFunctionKeyCharacter = 0xF700;
+
+        static bool Has(NSEvent e, NSEventModifierMask mask) => (e.ModifierFlags & mask) == mask;
+
+        static readonly System.Text.RegularExpressions.Regex IoRegistryValue =
+            new System.Text.RegularExpressions.Regex("\"(USB Product Name|IOCalloutDevice)\" = \"([^\"]*)\"");
+
+        static string UsbProductName(string port)
+        {
+            var ioreg = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("ioreg",
+                "-r -c IOUSBHostDevice -l -w0") {RedirectStandardOutput = true, UseShellExecute = false});
+            var output = ioreg.StandardOutput.ReadToEnd();
+            ioreg.WaitForExit();
+
+            var values = IoRegistryValue.Matches(output).Cast<System.Text.RegularExpressions.Match>()
+                .Select(m => (key: m.Groups[1].Value, value: m.Groups[2].Value)).ToList();
+            return values
+                .Select((entry, index) => (entry, product: values.Take(index)
+                    .LastOrDefault(previous => previous.key == "USB Product Name").value))
+                .Where(pair => pair.entry.key == "IOCalloutDevice" && pair.entry.value == port)
+                .Select(pair => pair.product)
+                .FirstOrDefault() ?? "";
+        }
+
+        static NSEvent OnFlags(NSEvent e)
+        {
+            WinForms.SetModifiers(Has(e, NSEventModifierMask.CommandKeyMask) || Has(e, NSEventModifierMask.ControlKeyMask),
+                Has(e, NSEventModifierMask.AlternateKeyMask), Has(e, NSEventModifierMask.ShiftKeyMask));
+            return e;
+        }
+
+        static int? WinFormsKey(NSEvent e)
+        {
+            if (SpecialKeys.TryGetValue(e.KeyCode, out var special))
+                return special;
+            var plain = (e.CharactersIgnoringModifiers ?? "").ToUpperInvariant();
+            if (plain.Length != 1)
+                return null;
+            var c = plain[0];
+            return c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' ? c
+                : c == '-' || c == '_' ? OemMinus
+                : c == '=' || c == '+' ? OemPlus
+                : (int?) null;
+        }
+
+        static string TypedCharacters(NSEvent e) =>
+            Has(e, NSEventModifierMask.CommandKeyMask) || Has(e, NSEventModifierMask.ControlKeyMask)
+                ? ""
+                : new string((e.Characters ?? "")
+                    .Where(c => c < FirstFunctionKeyCharacter)
+                    .Select(c => c == (char) 0x7F ? '\b' : c)
+                    .ToArray());
+
+        static NSEvent OnKeyDown(NSEvent e)
+        {
+            if (e.Window != window || window.FirstResponder is NSText)
+                return e;
+            if (NSApplication.SharedApplication.MainMenu.PerformKeyEquivalent(e))
+                return null;
+
+            var key = WinFormsKey(e);
+            if (key == null)
+                return e;
+            OnFlags(e);
+            WinForms.KeyPress(key.Value, TypedCharacters(e));
+            return null;
         }
 
         static void OnMain(Action action) => NSApplication.SharedApplication.InvokeOnMainThread(action);
@@ -86,10 +168,18 @@ namespace Xamarin.MacOS
                 }),
                 Submenu("File", new[]
                 {
-                    Action("Close Window", "performClose:", "w")
+                    new NSMenuItem("Close Window", "w", (sender, e) =>
+                    {
+                        if (!WinForms.CloseTopForm())
+                            window.PerformClose(sender as NSObject);
+                    })
                 }),
                 Submenu("Edit", new[]
                 {
+                    Action("Undo", "undo:", "z"),
+                    Action("Redo", "redo:", "z",
+                        NSEventModifierMask.CommandKeyMask | NSEventModifierMask.ShiftKeyMask),
+                    NSMenuItem.SeparatorItem,
                     Action("Cut", "cut:", "x"),
                     Action("Copy", "copy:", "c"),
                     Action("Paste", "paste:", "v"),
