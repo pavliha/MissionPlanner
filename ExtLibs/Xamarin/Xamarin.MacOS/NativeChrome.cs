@@ -37,7 +37,7 @@ namespace Xamarin.MacOS
             WinForms.NativeAlert = Alert;
 
             NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.ScrollWheel, OnScroll);
-            NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.Magnify, OnMagnify);
+            NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.EventMagnify, OnMagnify);
         }
 
         static void OnMain(Action action) => NSApplication.SharedApplication.InvokeOnMainThread(action);
