@@ -11,9 +11,9 @@ permissions:
 jobs:
   buildOSX:
     name: Build OSX
-    runs-on: macos-15
+    runs-on: macos-26
     env:
-      APP: ExtLibs/Xamarin/Xamarin.MacOS/bin/Release/Mission Planner.app
+      APP: ExtLibs/Xamarin/Xamarin.MacOS/bin/Release/net10.0-macos/Mission Planner.app
       DMG: MissionPlanner-macOS.dmg
       MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
       MACOS_CERTIFICATE_PASSWORD: ${{ secrets.MACOS_CERTIFICATE_PASSWORD }}
@@ -22,32 +22,23 @@ jobs:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
 
     steps:
-      - uses: actions/checkout@v2
+      - uses: actions/checkout@v5
         with:
           submodules: true
           fetch-depth: 10
 
-      - name: Install Mono MDK and Xamarin.Mac
-        shell: bash
-        run: |
-          set -e
-          install_pkg() {
-            url="$1"; sha="$2"; pkg="$(basename "$url")"
-            curl -fsSL -o "$pkg" "$url"
-            echo "$sha  $pkg" | shasum -a 256 -c -
-            sudo installer -pkg "$pkg" -target /
-            rm -f "$pkg"
-          }
-          install_pkg https://download.mono-project.com/archive/6.12.0/macos-10-universal/MonoFramework-MDK-6.12.0.206.macos10.xamarin.universal.pkg 80b0dbfa59ba9ed76dbf1393998e6a2ed2d1ccc8f5850c7a46fbe31a2aea88d8
-          install_pkg https://download.visualstudio.microsoft.com/download/pr/ceb0ea3f-4db8-46b4-8dc3-8049d27c0107/7b04843d469aae253519989fcb8e750f/xamarin.mac-9.3.0.23.pkg 9aa89a4d273e5fc246f779db5d23907c414b98b76fe51e30cb60e8ccd1199956
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
 
       - name: Build
-        shell: pwsh
+        shell: bash
         run: |
-          msbuild -ver
-          dotnet --version
-          dotnet --list-sdks
-          msbuild -v:m -restore  -p:Configuration=Release -p:XamMacArch=x86_64%2CARM64 "ExtLibs\Xamarin\Xamarin.MacOS\Xamarin.MacOS.csproj"
+          set -euo pipefail
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)"
+          xcodebuild -version
+          dotnet workload install macos
+          dotnet build -c Release "ExtLibs/Xamarin/Xamarin.MacOS/Xamarin.MacOS.csproj"
 
       - name: Sign
         if: ${{ env.MACOS_CERTIFICATE != '' }}
@@ -84,16 +75,6 @@ jobs:
           sign "$APP"
           codesign --verify --deep --strict --verbose=2 "$APP"
 
-      - name: Sign ad hoc
-        if: ${{ env.MACOS_CERTIFICATE == '' }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          find "$APP" -type f | while read -r f; do
-            if file -b "$f" | grep -q 'Mach-O'; then codesign --force --sign - "$f"; fi
-          done
-          codesign --force --sign - "$APP"
-
       - name: Package
         shell: bash
         run: |
@@ -113,7 +94,7 @@ jobs:
           xcrun stapler staple "$DMG"
           spctl --assess --type open --context context:primary-signature --verbose=2 "$DMG"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: osx
           path: ${{ env.DMG }}
@@ -124,4 +105,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "$DMG" --title "Mission Planner for macOS ($GITHUB_REF_NAME)" --notes "Unofficial macOS build of Mission Planner, signed and notarized. It carries macOS fixes that are not in the official build yet. Runs on Apple Silicon through Rosetta. Open the disk image and drag Mission Planner to Applications."
+          gh release create "$GITHUB_REF_NAME" "$DMG" --title "Mission Planner for macOS ($GITHUB_REF_NAME)" --notes "Unofficial macOS build of Mission Planner, signed and notarized. It carries macOS fixes that are not in the official build yet. Runs natively on Apple Silicon and Intel Macs. Open the disk image and drag Mission Planner to Applications."

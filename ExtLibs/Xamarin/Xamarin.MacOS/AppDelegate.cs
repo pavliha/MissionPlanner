@@ -3,33 +3,29 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using System.Threading;
 using System.Threading.Tasks;
 using AppKit;
 using Foundation;
 using MissionPlanner.ArduPilot;
-using Xamarin.Forms.Platform.MacOS;
-using Xamarin.Forms;
 using MissionPlanner.Comms;
 using MissionPlanner.Utilities;
 using Xamarin.GCSViews;
-using Device = Xamarin.Forms.Device;
 
 namespace Xamarin.MacOS
 {
     [Register("AppDelegate")]
-    public class AppDelegate : FormsApplicationDelegate
+    public class AppDelegate : NSApplicationDelegate
     {
-        public AppDelegate()
+        NSWindow mainWindow;
+
+        public override void DidFinishLaunching(NSNotification notification)
         {
             var style = NSWindowStyle.Closable | NSWindowStyle.Miniaturizable | NSWindowStyle.Resizable | NSWindowStyle.Titled;
-            var rect = new CoreGraphics.CGRect(200,200,1024,768);
-            mainWindow = new NSWindow(rect, style, NSBackingStore.Buffered, false);
+            mainWindow = new NSWindow(new CoreGraphics.CGRect(200, 200, 1024, 768), style, NSBackingStore.Buffered, false);
             NativeChrome.StyleWindow(mainWindow);
             mainWindow.CollectionBehavior = NSWindowCollectionBehavior.FullScreenPrimary;
             mainWindow.FrameAutosaveName = "MainWindow";
-            mainWindow.DidResize += MainWindow_DidResize;
-            mainWindow.WillClose += MainWindow_WillClose;
+            mainWindow.WillClose += (sender, e) => WinForms.Exit();
 
             Test.BlueToothDevice = new BTDevice();
             Test.UsbDevices = new USBDevices();
@@ -37,45 +33,15 @@ namespace Xamarin.MacOS
             Test.GPS = new GPS();
             Test.SystemInfo = new SystemInfo();
             Test.Speech = new OSXSpeech();
-
-            WinForms.OSX = true;
-
-            Acr.UserDialogs.Infrastructure.Log.Out += (s, s1, arg3) =>
-            {
-                Console.WriteLine(s + ": " + s1);
-            };
-
+            MissionPlanner.MainV2.OSX = true;
             new System.Drawing.android.android();
-        }
 
-        private void MainWindow_WillClose(object sender, EventArgs e)
-        {
-            Console.WriteLine("MainWindow_WillClose");
-            WinForms.Exit();
-            System.Diagnostics.Process.GetCurrentProcess().CloseMainWindow();
-        }
-
-        private void MainWindow_DidResize(object sender, EventArgs e)
-        {
-            Console.WriteLine("MainWindow_DidResize " + mainWindow.Frame.Size);
-            WinForms.Resize((int)mainWindow.Frame.Size.Width, (int)mainWindow.Frame.Size.Height);
-        }
-
-        private  NSWindow mainWindow;
-
-        public override NSWindow MainWindow { get => mainWindow; }
-
-        public override void DidFinishLaunching(NSNotification notification)
-        {
-            Forms.Forms.Init();
-            LoadApplication(new Xamarin.App());
-            base.DidFinishLaunching(notification);
+            mainWindow.ContentView = WinForms.Start(mainWindow);
+            mainWindow.MakeKeyAndOrderFront(this);
             NativeChrome.Install();
         }
 
-        public override void WillTerminate(NSNotification notification)
-        {
-        }
+        public override bool ApplicationShouldTerminateAfterLastWindowClosed(NSApplication sender) => true;
 
         public override void OpenFiles(NSApplication sender, string[] filenames)
         {
@@ -83,159 +49,84 @@ namespace Xamarin.MacOS
             sender.ReplyToOpenOrPrint(NSApplicationDelegateReply.Success);
         }
 
-        
         public class Radio : IRadio
         {
             public void Toggle()
             {
-          
             }
         }
 
         public class BTDevice : IBlueToothDevice
         {
-            public async Task<List<DeviceInfo>> GetDeviceInfoList()
-            {
-                return new List<DeviceInfo>();
-            }
+            public Task<List<DeviceInfo>> GetDeviceInfoList() => Task.FromResult(new List<DeviceInfo>());
 
-            public Task<ICommsSerial> GetBT(DeviceInfo first)
-            {
-                throw new NotImplementedException();
-            }
+            public Task<ICommsSerial> GetBT(DeviceInfo first) => throw new NotImplementedException();
         }
 
         public class USBDevices : IUSBDevices
         {
+            static readonly Regex UsbEntry =
+                new Regex(@"-o\s+([\w\s]+@.{4}).*\n.*idProduct""\s+=\s+(.*)\n.*\n.*idVendor""\s+=\s+(.*)");
+
             public event EventHandler<DeviceInfo> USBEvent;
 
-            public DeviceInfo GetDeviceInfo(object devicein)
-            {
-                throw new NotImplementedException();
-            }
+            public DeviceInfo GetDeviceInfo(object devicein) => throw new NotImplementedException();
 
-            public void USBEventCallBack(object usbDeviceReceiver, object device)
-            {
-                throw new NotImplementedException();
-            }
+            public void USBEventCallBack(object usbDeviceReceiver, object device) => throw new NotImplementedException();
 
-            public async Task<ICommsSerial> GetUSB(DeviceInfo di)
-            {
-                var data = GetUSBList();
+            static IEnumerable<(string name, string location, int pid, int vid)> Entries() =>
+                UsbEntry.Matches(Run("ioreg", "-p IOUSB -w0 -l")).Cast<Match>()
+                    .Select(match => (name: match.Groups[1].Value, location: match.Groups[1].Value.Split('@').Last(),
+                        pid: int.Parse(match.Groups[2].Value), vid: int.Parse(match.Groups[3].Value)));
 
-                var devs = GetDevList().Split(new[] { '\r', '\n' });
+            static string[] Devices() => Directory.GetFiles("/dev", "tty.*");
 
-                var regex = new Regex(@"-o\s+([\w\s]+@.{4}).*\n.*idProduct""\s+=\s+(.*)\n.*\n.*idVendor""\s+=\s+(.*)");
+            public Task<ICommsSerial> GetUSB(DeviceInfo di) =>
+                Task.FromResult<ICommsSerial>(Entries()
+                    .Where(entry => entry.name == di.board)
+                    .SelectMany(entry => Devices().Where(dev => dev.ToLower().Contains(entry.location.ToLower())))
+                    .Select(dev => new SerialPort(dev))
+                    .FirstOrDefault());
 
-                Console.WriteLine("Looking for " + di.board);
-
-                foreach (Match match in regex.Matches(data))
-                {
-                    var name = match.Groups[1].Value;
-                    var loc = name.Split("@").Last();
-                    var pid = int.Parse(match.Groups[2].Value);
-                    var vid = int.Parse(match.Groups[3].Value);
-                    
-                    foreach (var dev in devs)
-                    {
-                        Console.WriteLine("usb location {0} == {1} && {2}.Contains({3})", di.board, name, dev.ToLower(),
-                            loc.ToLower());
-                        if (di.board == name && dev.ToLower().Contains(loc.ToLower()))
+            public Task<List<DeviceInfo>> GetDeviceInfoList() =>
+                Task.FromResult(Entries()
+                    .SelectMany(entry => Devices()
+                        .Where(dev => dev.ToLower().Contains(entry.location.ToLower()))
+                        .Select(dev => new DeviceInfo
                         {
-                            Console.WriteLine("GetUSB: Port: " + dev.TrimEnd());
-                            return new SerialPort(dev.TrimEnd());
-                        }
-                    }
-                }
+                            board = entry.name,
+                            description = entry.name,
+                            hardwareid = string.Format("USB\\VID_{0:X4}&PID_{1:X4}&", entry.vid, entry.pid),
+                            name = entry.name
+                        }))
+                    .ToList());
 
-                return null;
-            }
-
-            async Task<List<DeviceInfo>> IUSBDevices.GetDeviceInfoList()
+            static string Run(string command, string arguments)
             {
-                var ans =  new List<DeviceInfo>();
-
-                var data = GetUSBList();
-
-                var devs = GetDevList().Split(new[] { '\r', '\n' });
-
-                var regex = new Regex(@"-o\s+([\w\s]+@.{4}).*\n.*idProduct""\s+=\s+(.*)\n.*\n.*idVendor""\s+=\s+(.*)");
-
-                foreach (Match match in regex.Matches(data))
-                {
-                    var name = match.Groups[1].Value;
-                    var loc = name.Split("@").Last();
-                    var pid = int.Parse(match.Groups[2].Value);
-                    var vid = int.Parse(match.Groups[3].Value);
-
-                    var deviceInfo = new DeviceInfo()
-                    {
-                        board = name,
-                        description = name,
-                        hardwareid = String.Format("USB\\VID_{0:X4}&PID_{1:X4}&", vid, pid),
-                        name = name
-                    };
-
-                    foreach (var dev in devs)
-                    {
-                        if (deviceInfo.board == name && dev.ToLower().Contains(loc.ToLower()))
-                            ans.Add(deviceInfo);
-                    }
-                }
-
-                return ans;
-            }
-
-            private static string GetDevList()
-            {
-                var proc = System.Diagnostics.Process.Start("bash",
-                    @"-c ""ls /dev/tty.* > /tmp/dev.list""");
-                proc.WaitForExit();
-
-                var data = File.ReadAllText("/tmp/dev.list");
-                return data;
-            }
-
-        private static string GetUSBList()
-            {
-                var proc = System.Diagnostics.Process.Start("bash",
-                    @"-c ""ioreg -p IOUSB -w0 -l | grep -E '@|idVendor|idProduct|bcdDevice' > /tmp/usb.list""");
-                proc.WaitForExit();
-
-                var data = File.ReadAllText("/tmp/usb.list");
-                return data;
+                var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(command, arguments)
+                    {RedirectStandardOutput = true, UseShellExecute = false});
+                var output = process.StandardOutput.ReadToEnd();
+                process.WaitForExit();
+                return string.Join("\n", output.Split('\n')
+                    .Where(line => Regex.IsMatch(line, "@|idVendor|idProduct|bcdDevice")));
             }
         }
     }
 
     public class OSXSpeech : ISpeech
     {
-        private NSSpeechSynthesizer speechSynthesizer = new NSSpeechSynthesizer();
+        readonly NSSpeechSynthesizer speechSynthesizer = new NSSpeechSynthesizer();
 
         public bool speechEnable { get; set; }
-        public bool IsReady { get; set; }
+        public bool IsReady { get; set; } = true;
+
         public void SpeakAsync(string text)
         {
-            if (!speechEnable)
-                return;
-            
-            _ = Task.Run(() =>
-            {
-                IsReady = false;
-                try
-                {
-                    Device.InvokeOnMainThreadAsync(() => speechSynthesizer.StartSpeakingString(text));
-                }
-                catch
-                {
-                }
-                IsReady = true;
-            });
+            if (speechEnable)
+                NSApplication.SharedApplication.BeginInvokeOnMainThread(() => speechSynthesizer.StartSpeakingString(text));
         }
 
-        public void SpeakAsyncCancelAll()
-        {
-            Device.InvokeOnMainThreadAsync(() => speechSynthesizer.StopSpeaking());
-        }
+        public void SpeakAsyncCancelAll() =>
+            NSApplication.SharedApplication.BeginInvokeOnMainThread(() => speechSynthesizer.StopSpeaking());
     }
 }

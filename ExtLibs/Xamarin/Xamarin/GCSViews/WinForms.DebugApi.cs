@@ -10,7 +10,6 @@ using MissionPlanner;
 using Newtonsoft.Json;
 using SkiaSharp;
 using Application = System.Windows.Forms.Application;
-using Device = Xamarin.Forms.Device;
 using Rectangle = System.Drawing.Rectangle;
 
 namespace Xamarin.GCSViews
@@ -127,9 +126,9 @@ namespace Xamarin.GCSViews
 
         static Task<byte[]> DebugScreenshot()
         {
-            return Device.InvokeOnMainThreadAsync(() =>
+            return OnMainThread(() =>
             {
-                var info = new SKImageInfo((int) Instance.size.Width, (int) Instance.size.Height);
+                var info = new SKImageInfo(Screen.PrimaryScreen.Bounds.Width, Screen.PrimaryScreen.Bounds.Height);
                 using (var surface = SKSurface.Create(info))
                 {
                     surface.Canvas.Clear(SKColors.Gray);
