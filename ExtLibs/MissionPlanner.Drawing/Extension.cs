@@ -2,6 +2,9 @@
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Runtime.InteropServices;
 using System.Security.Cryptography.X509Certificates;
 using SkiaSharp;
 
@@ -64,6 +67,16 @@ namespace System.Drawing
             return new Bitmap() {nativeSkBitmap = SKBitmap.FromImage(skiaImage)};
         }
 
+        const string MacSystemFontFile = "/System/Library/Fonts/SFNS.ttf";
+        static readonly string[] WindowsUiFamilies = { "Microsoft Sans Serif", "Segoe UI", "Tahoma", "Arial" };
+
+        static SKTypeface MacSystemTypeface(string family) =>
+            RuntimeInformation.IsOSPlatform(OSPlatform.OSX) && (family == null || WindowsUiFamilies.Contains(family))
+                ? (File.Exists(MacSystemFontFile)
+                    ? SKTypeface.FromFile(MacSystemFontFile)
+                    : SKTypeface.FromFamilyName("Helvetica Neue"))
+                : null;
+
         /// <summary>
         /// Typeface for drawing text in this family. For a Chinese, Japanese or Korean UI, a typeface that
         /// has those glyphs is used instead, whatever the family. Cached per family/language.
@@ -87,7 +100,7 @@ namespace System.Drawing
                 else if (language == "ko")
                     typeface = fm.MatchCharacter("", new[] { "ko" }, '비');
                 else
-                    typeface = SKTypeface.FromFamilyName(ff?.Name);
+                    typeface = MacSystemTypeface(ff?.Name) ?? SKTypeface.FromFamilyName(ff?.Name);
 
                 fontcache[id] = typeface;
                 return typeface;

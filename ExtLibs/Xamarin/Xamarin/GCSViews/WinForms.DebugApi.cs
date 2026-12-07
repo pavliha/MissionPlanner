@@ -92,6 +92,12 @@ namespace Xamarin.GCSViews
             if (route == "POST /click")
                 return DebugClick(query);
 
+            if (route == "POST /scroll")
+            {
+                Scroll(double.Parse(query["x"]), double.Parse(query["y"]), double.Parse(query["points"]));
+                return DebugJson(200, new {scrolled = query["points"]});
+            }
+
             if (route == "POST /text")
                 return DebugSetText(query);
 
@@ -100,7 +106,7 @@ namespace Xamarin.GCSViews
                 routes = new[]
                 {
                     "GET /screenshot", "GET /tree[?all=1]", "POST /click?x=&y=", "POST /click?name=[&text=]",
-                    "POST /text?name=&value="
+                    "POST /text?name=&value=", "POST /scroll?x=&y=&points="
                 }
             });
         }

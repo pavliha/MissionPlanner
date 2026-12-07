@@ -20,6 +20,8 @@ namespace MissionPlanner.MsgBox
 
         static DialogResult _state = DialogResult.None;
 
+        public static Func<string, string, MessageBoxButtons, MessageBoxIcon, string, string, DialogResult?> NativeShow;
+
         public static DialogResult Show(string text)
         {
             return Show(text, string.Empty, MessageBoxButtons.OK, MessageBoxIcon.None);
@@ -72,6 +74,10 @@ namespace MissionPlanner.MsgBox
 
         static DialogResult ShowUI(string text, string caption, MessageBoxButtons buttons, MessageBoxIcon icon, string YesText = "Yes", string NoText = "No", bool label = true)
         {
+            var native = label && text?.Contains("[link;") != true ? NativeShow?.Invoke(text, caption, buttons, icon, YesText, NoText) : null;
+            if (native.HasValue)
+                return native.Value;
+
             DialogResult answer = DialogResult.Abort;
 
             if (text == null)

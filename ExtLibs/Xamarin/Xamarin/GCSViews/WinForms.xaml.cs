@@ -432,6 +432,7 @@ namespace Xamarin.GCSViews
 
                 XplatUIMine.GetInstance().Keyboard = new Keyboard(Entry);
                 StartDebugApi();
+                HookNative();
                 start = true;
             }
 

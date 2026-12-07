@@ -89,6 +89,7 @@
     <Compile Include="GPS.cs" />
     <Compile Include="Main.cs" />
     <Compile Include="AppDelegate.cs" />
+    <Compile Include="NativeChrome.cs" />
     <Compile Include="SystemInfo.cs" />
     <Compile Include="ViewController.cs" />
     <Compile Include="ViewController.designer.cs">

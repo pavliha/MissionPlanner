@@ -22,11 +22,10 @@ namespace Xamarin.MacOS
     {
         public AppDelegate()
         {
-            var style = NSWindowStyle.Closable | NSWindowStyle.Resizable | NSWindowStyle.Titled;
+            var style = NSWindowStyle.Closable | NSWindowStyle.Miniaturizable | NSWindowStyle.Resizable | NSWindowStyle.Titled;
             var rect = new CoreGraphics.CGRect(200,200,1024,768);
             mainWindow = new NSWindow(rect, style, NSBackingStore.Buffered, false);
-            mainWindow.Title = "Mission Planner on Mac!";
-            mainWindow.TitleVisibility = NSWindowTitleVisibility.Hidden;
+            NativeChrome.StyleWindow(mainWindow);
             mainWindow.DidResize += MainWindow_DidResize;
             mainWindow.WillClose += MainWindow_WillClose;
             NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.KeyDown, KeyboardEventHandler);
@@ -74,15 +73,14 @@ namespace Xamarin.MacOS
 
         public override void DidFinishLaunching(NSNotification notification)
         {
-            // Insert code here to initialize your application
             Forms.Forms.Init();
-            LoadApplication(new Xamarin.App());// new App());
+            LoadApplication(new Xamarin.App());
             base.DidFinishLaunching(notification);
+            NativeChrome.Install();
         }
 
         public override void WillTerminate(NSNotification notification)
         {
-            // Insert code here to tear down your application
         }
 
         
@@ -180,7 +178,6 @@ namespace Xamarin.MacOS
 
                     foreach (var dev in devs)
                     {
-                        // only add ports where we find a matching tty dev
                         if (deviceInfo.board == name && dev.ToLower().Contains(loc.ToLower()))
                             ans.Add(deviceInfo);
                     }
@@ -227,7 +224,6 @@ namespace Xamarin.MacOS
                 IsReady = false;
                 try
                 {
-                    //NSRunLoop.Main.BeginInvokeOnMainThread();
                     Device.InvokeOnMainThreadAsync(() => speechSynthesizer.StartSpeakingString(text));
                 }
                 catch
