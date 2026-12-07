@@ -47,8 +47,7 @@ namespace MissionPlanner.Utilities
 
         public Speech()
         {
-            var t = Type.GetType("Mono.Runtime");
-            MONO = (t != null);
+            MONO = !System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows);
 
             log.Info("TTS: init, mono = " + MONO);
 

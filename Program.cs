@@ -152,8 +152,7 @@ namespace MissionPlanner
             Console.WriteLine("PlacesPersonal Dir " +  Environment.GetFolderPath(Environment.SpecialFolder.Personal));
             Console.WriteLine("PlacesMyComputer Dir " + Environment.GetFolderPath(Environment.SpecialFolder.MyComputer));
 
-            var t = Type.GetType("Mono.Runtime");
-            MONO = (t != null);
+            MONO = !System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows);
             if (MONO && Settings.isUnix)
                 MonoTableLayoutSettingsConverter.Register();
 
@@ -895,10 +894,6 @@ namespace MissionPlanner
 
             handleException(ex);
         }
-
-        //kill -QUIT pid
-        [DllImport("__Internal")]
-        public static extern void mono_threads_request_thread_dump();
 
     }
 }

@@ -230,8 +230,7 @@ namespace MissionPlanner
         {
             ResetInternals();
 
-            var t = Type.GetType("Mono.Runtime");
-            MONO = t != null;
+            MONO = !System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows);
 
             // Initialize firmware type from settings file
             Enum.TryParse(Settings.Instance.APMFirmware, out firmware);

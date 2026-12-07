@@ -51,8 +51,7 @@ namespace MissionPlanner.Controls
         {
             ThreadPool.QueueUserWorkItem(RunBackgroundOperation);
 
-            var t = Type.GetType("Mono.Runtime");
-            if ((t != null))
+            if (!System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows))
                 this.Height += 25;
 
             this.ShowDialog();

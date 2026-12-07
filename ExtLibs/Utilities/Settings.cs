@@ -310,12 +310,6 @@ namespace MissionPlanner.Utilities
             return _GetRunningDirectory;
         }
 
-        static bool isMono()
-        {
-            var t = Type.GetType("Mono.Runtime");
-            return (t != null);
-        }
-
         public static bool isUnix = Environment.OSVersion.Platform == PlatformID.Unix;
 
         /// <summary>
@@ -324,7 +318,7 @@ namespace MissionPlanner.Utilities
         /// <returns></returns>
         public static string GetDataDirectory()
         {
-            if (isMono())
+            if (isUnix)
             {
                 return GetUserDataDirectory();
             }

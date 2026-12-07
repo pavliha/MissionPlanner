@@ -57,8 +57,7 @@ namespace MissionPlanner.Utilities
         /// <returns> boards enum value</returns>
         public static boards DetectBoard(string port, List<DeviceInfo> ports)
         {
-            var t = Type.GetType("Mono.Runtime");
-            var MONO = (t != null);
+            var MONO = !System.Runtime.InteropServices.RuntimeInformation.IsOSPlatform(System.Runtime.InteropServices.OSPlatform.Windows);
 
             ICommsSerial serialPort = new SerialPort();
             serialPort.PortName = port;
