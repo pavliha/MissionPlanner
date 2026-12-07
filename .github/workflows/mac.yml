@@ -27,13 +27,6 @@ jobs:
           submodules: true
           fetch-depth: 10
 
-      - name: Cache multiple paths
-        uses: actions/cache@v4
-        with:
-          path: |
-            **/obj/**
-          key: ${{ runner.os }}-buildOSX
-
       - name: Install Mono MDK and Xamarin.Mac
         shell: bash
         run: |
@@ -90,6 +83,16 @@ jobs:
           done
           sign "$APP"
           codesign --verify --deep --strict --verbose=2 "$APP"
+
+      - name: Sign ad hoc
+        if: ${{ env.MACOS_CERTIFICATE == '' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          find "$APP" -type f | while read -r f; do
+            if file -b "$f" | grep -q 'Mach-O'; then codesign --force --sign - "$f"; fi
+          done
+          codesign --force --sign - "$APP"
 
       - name: Package
         shell: bash
