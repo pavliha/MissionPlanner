@@ -2,6 +2,18 @@
 
 ![Dot Net](https://github.com/ardupilot/missionplanner/actions/workflows/main.yml/badge.svg) ![Android](https://github.com/ardupilot/missionplanner/actions/workflows/android.yml/badge.svg) ![OSX/IOS](https://github.com/ardupilot/missionplanner/actions/workflows/mac.yml/badge.svg)
 
+## Mission Planner for macOS
+
+This fork ships Mission Planner as a native macOS app for Intel and Apple Silicon, signed and notarized.
+
+**[Download the latest macOS build](https://github.com/pavliha/MissionPlanner/releases/latest)**: open the dmg and drag Mission Planner to Applications.
+
+![Flight data screen on macOS](ExtLibs/Xamarin/Xamarin.MacOS/screenshots/flight-data.jpg)
+
+![Flight plan screen on macOS](ExtLibs/Xamarin/Xamarin.MacOS/screenshots/flight-plan.jpg)
+
+It is an unofficial build of the upstream [ArduPilot/MissionPlanner](https://github.com/ArduPilot/MissionPlanner) with macOS fixes: Retina rendering, correct window sizing, text entry over the edited field and unclipped toolbar icons.
+
 Website : http://ardupilot.org/planner/
 
 Forum : http://discuss.ardupilot.org/c/ground-control-software/mission-planner
