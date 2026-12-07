@@ -904,7 +904,13 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
             // StringFormatFlags.DirectionVertical is not supported: SKPaint.IsVerticalText was a no-op and is gone in SkiaSharp 3
 
             var lines = s.Trim().Split('\n');
-            var lineHeight = font.Height;
+            var crowded = lines.Length > 1 && layoutRectangle.Height > 0 &&
+                          lines.Length * font.Height > layoutRectangle.Height;
+            var lineHeight = crowded
+                ? Math.Max(textPaint.TextSize, layoutRectangle.Height / lines.Length)
+                : font.Height;
+            if (crowded && format.LineAlignment == StringAlignment.Center)
+                layoutRectangle.Y += (lines.Length * (font.Height - lineHeight)) / 2;
             int a=0;
             foreach (var line in lines)
             {
