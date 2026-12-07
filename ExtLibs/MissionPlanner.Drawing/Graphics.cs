@@ -851,38 +851,6 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
             DrawText(s, font, brush, layoutRectangle, format, false);
         }
 
-        private static string AddNewLinesToText(string text, int maximumSingleLineTooltipLength)
-        {
-            if (text.Length < maximumSingleLineTooltipLength)
-                return text;
-            int lineLength = maximumSingleLineTooltipLength;
-            StringBuilder sb = new StringBuilder();
-            int currentLinePosition = 0;
-            for (int textIndex = 0; textIndex < text.Length; textIndex++)
-            {
-                // If we have reached the target line length and the next      
-                // character is whitespace then begin a new line.   
-                if (currentLinePosition >= lineLength &&
-                    char.IsWhiteSpace(text[textIndex]))
-                {
-                    sb.Append(Environment.NewLine);
-                    currentLinePosition = 0;
-                }
-                // reset line lnegth counter on existing new line
-                if (text[textIndex] == Environment.NewLine[Environment.NewLine.Length -1])
-                {
-                    currentLinePosition = 1;
-                }
-                // If we have just started a new line, skip all the whitespace.    
-                if (currentLinePosition == 0)
-                    while (textIndex < text.Length && char.IsWhiteSpace(text[textIndex]))
-                        textIndex++;
-                // Append the next character.     
-                if (textIndex < text.Length) sb.Append(text[textIndex]);
-                currentLinePosition++;
-            }
-            return sb.ToString();
-        }
         public void DrawText(string s, Font font, Brush brush, RectangleF layoutRectangle,
             StringFormat format, bool duno)
         {
@@ -896,9 +864,10 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
                 format.LineAlignment == StringAlignment.Center)
                 textBounds = MeasureString(s, font);
 
-            if (layoutRectangle.Width > 0 && textBounds.Width > layoutRectangle.Width)
+            if (layoutRectangle.Width > 0 && textBounds.Width > layoutRectangle.Width &&
+                (format.FormatFlags & StringFormatFlags.NoWrap) == 0)
             {
-                s = AddNewLinesToText(s, (int) (layoutRectangle.Width / MeasureString("A", font).Width));
+                s = String.Join("\n", SplitLines(s, fnt, layoutRectangle.Width).Select(line => line.Value.TrimEnd()));
                 textBounds = MeasureString(s, font);
             }
 
@@ -974,7 +943,7 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
                     var wordWithSpaceWidth = wordWidth + spaceWidth;
                     var wordWithSpace = word + " ";
 
-                    if (width + wordWidth > maxWidth)
+                    if (width + wordWidth > maxWidth && lineResult.Length > 0)
                     {
                         result.Add(new Line() {Value = lineResult.ToString(), Width = width});
                         lineResult = new StringBuilder(wordWithSpace);
@@ -1309,11 +1278,11 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
             var height = 0.0f;
             var lines = text.Trim().Split('\n');
             var paint = font.GetTextPaint();
+            paint.FakeBoldText = font.Bold;
             var lineHeight = font.Height;
             foreach (var line in lines)
             {
-                paint.MeasureText(line, ref bound);
-                width = Math.Max(width, bound.Width);
+                width = Math.Max(width, Math.Max(paint.MeasureText(line, ref bound), bound.Width));
                 height += lineHeight;
             }
 
