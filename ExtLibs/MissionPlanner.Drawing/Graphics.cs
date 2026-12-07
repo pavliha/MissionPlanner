@@ -236,6 +236,17 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
         // draw an Image's cached SKImage when it has one (see Image.GetDrawCache), else its bitmap
         private void DrawImagePixels(Image image, SKRect source, SKRect dest, SKPaint paint)
         {
+            var sharper = image.HighResolution;
+            if (sharper != null)
+            {
+                var scaleX = (float) sharper.Width / image.nativeSkBitmap.Width;
+                var scaleY = (float) sharper.Height / image.nativeSkBitmap.Height;
+                _image.DrawBitmap(sharper,
+                    new SKRect(source.Left * scaleX, source.Top * scaleY, source.Right * scaleX, source.Bottom * scaleY),
+                    dest, paint);
+                return;
+            }
+
             var cached = DrawBitmapCopies ? image.GetDrawCache() : null;
             if (cached != null)
                 _image.DrawImage(cached, source, dest, paint);
@@ -245,6 +256,14 @@ GRBackendRenderTargetDesc backendRenderTargetDescription = new GRBackendRenderTa
 
         private void DrawImagePixels(Image image, float x, float y, SKPaint paint)
         {
+            if (image.HighResolution != null)
+            {
+                var size = image.nativeSkBitmap;
+                DrawImagePixels(image, new SKRect(0, 0, size.Width, size.Height),
+                    SKRect.Create(x, y, size.Width, size.Height), paint);
+                return;
+            }
+
             var cached = DrawBitmapCopies ? image.GetDrawCache() : null;
             if (cached != null)
                 _image.DrawImage(cached, x, y, paint);

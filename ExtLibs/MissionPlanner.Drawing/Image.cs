@@ -40,9 +40,12 @@ namespace System.Drawing
         internal bool externalPixels;
         private SKImage _drawCache;
 
+        internal SKBitmap HighResolution;
+
         internal void AddWriter()
         {
             Interlocked.Increment(ref _writers);
+            HighResolution = null;
             InvalidateDrawCache();
         }
 
@@ -96,6 +99,7 @@ namespace System.Drawing
             var bitmap = nativeSkBitmap;
             if (bitmap != null && bitmap.IsImmutable)
                 nativeSkBitmap = bitmap.Copy();
+            HighResolution = null;
             InvalidateDrawCache();
         }
 

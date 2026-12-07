@@ -154,6 +154,7 @@ namespace System.Drawing
                 SKAlphaType.Premul);
             largeIconsImage.nativeSkBitmap.ScalePixels(ans, SKFilterQuality.Medium);
             nativeSkBitmap = ans;
+            HighResolution = SharperSource(largeIconsImage, ans.Width);
         }
 
         public Bitmap(Image largeIconsImage, int x, int y)
@@ -161,6 +162,13 @@ namespace System.Drawing
             SKBitmap ans = new SKBitmap(x, y, SKColorType.Bgra8888, SKAlphaType.Premul);
             largeIconsImage.nativeSkBitmap.ScalePixels(ans, SKFilterQuality.Medium);
             nativeSkBitmap = ans;
+            HighResolution = SharperSource(largeIconsImage, x);
+        }
+
+        static SKBitmap SharperSource(Image source, int width)
+        {
+            var pixels = source.HighResolution ?? source.nativeSkBitmap;
+            return pixels.IsImmutable && pixels.Width > width ? pixels : null;
         }
 
         public Bitmap(int width, int height, PixelFormat format4BppIndexed) : this(width, height, SKColorType.Bgra8888)
