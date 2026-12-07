@@ -21,7 +21,7 @@ namespace Xamarin.MacOS
             window = target;
             window.Title = "Mission Planner";
             window.TitleVisibility = NSWindowTitleVisibility.Visible;
-            window.Appearance = NSAppearance.GetAppearance(NSAppearance.NameDarkAqua);
+            NSApplication.SharedApplication.Appearance = NSAppearance.GetAppearance(NSAppearance.NameDarkAqua);
             window.TitlebarAppearsTransparent = true;
             window.BackgroundColor = NSColor.FromRgba((nfloat) 0.149, (nfloat) 0.153, (nfloat) 0.157, (nfloat) 1);
         }
@@ -35,6 +35,7 @@ namespace Xamarin.MacOS
             WinForms.NativeSaveFile = SaveFile;
             WinForms.NativeChooseFolder = ChooseFolder;
             WinForms.NativeAlert = Alert;
+            WinForms.NativePopUpMenu = PopUpMenu;
 
             NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.ScrollWheel, OnScroll);
             NSEvent.AddLocalMonitorForEventsMatchingMask(NSEventMask.EventMagnify, OnMagnify);
@@ -197,6 +198,33 @@ namespace Xamarin.MacOS
                 };
                 buttons.ToList().ForEach(button => alert.AddButton(button));
                 return (int) alert.RunSheetModal(window) - FirstAlertButton;
+            });
+
+        static NSMenu MenuFor(NativeMenuItem[] items, Action<NativeMenuItem> choose)
+        {
+            var menu = new NSMenu {AutoEnablesItems = false};
+            items.Select(item => item.Separator
+                    ? NSMenuItem.SeparatorItem
+                    : item.Children.Length > 0
+                        ? new NSMenuItem(item.Text) {Enabled = item.Enabled, Submenu = MenuFor(item.Children, choose)}
+                        : new NSMenuItem(item.Text, (sender, e) => choose(item))
+                        {
+                            Enabled = item.Enabled,
+                            State = item.Checked ? NSCellStateValue.On : NSCellStateValue.Off
+                        })
+                .ToList()
+                .ForEach(menu.AddItem);
+            return menu;
+        }
+
+        static NativeMenuItem PopUpMenu(NativeMenuItem[] items, double x, double y) =>
+            OnMain(() =>
+            {
+                var chosen = new NativeMenuItem[1];
+                var view = window.ContentView;
+                MenuFor(items, item => chosen[0] = item)
+                    .PopUpMenu(null, new CoreGraphics.CGPoint(x, view.Frame.Height - y), view);
+                return chosen[0];
             });
 
         static double PointerX(NSEvent e) => e.LocationInWindow.X;

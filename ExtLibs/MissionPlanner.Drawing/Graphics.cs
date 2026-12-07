@@ -25,7 +25,7 @@ namespace System.Drawing
             };
 
         // default paint for DrawImage(Image, Rectangle, Rectangle, GraphicsUnit), reused instead of one per call
-        private readonly SKPaint _imagePaint = new SKPaint();
+        private readonly SKPaint _imagePaint = new SKPaint {FilterQuality = SKFilterQuality.High};
 
         // DrawText sets brush + font settings on this rather than on the brush's shared cached paint
         private readonly SKPaint _textPaint = new SKPaint();

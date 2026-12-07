@@ -5,6 +5,16 @@ using System.Windows.Forms;
 
 namespace Xamarin.GCSViews
 {
+    public class NativeMenuItem
+    {
+        public string Text;
+        public bool Enabled;
+        public bool Checked;
+        public bool Separator;
+        public NativeMenuItem[] Children;
+        public object Source;
+    }
+
     public partial class WinForms
     {
         public static Action<string> NativeSetCursor;
@@ -12,6 +22,7 @@ namespace Xamarin.GCSViews
         public static Func<string, string, string, string[], string> NativeSaveFile;
         public static Func<string, string, string> NativeChooseFolder;
         public static Func<string, string, string[], bool, int> NativeAlert;
+        public static Func<NativeMenuItem[], double, double, NativeMenuItem> NativePopUpMenu;
 
         const int PointsPerWheelNotch = 40;
         const int WheelDelta = 120;
@@ -24,6 +35,7 @@ namespace Xamarin.GCSViews
         {
             XplatUIMine.CursorChanged = name => NativeSetCursor?.Invoke(name);
             XplatUIMine.NativeDialog = ShowNativeDialog;
+            XplatUIMine.NativeContextMenu = ShowNativeContextMenu;
             MissionPlanner.MsgBox.CustomMessageBox.NativeShow = ShowNativeAlert;
         }
 
@@ -48,6 +60,33 @@ namespace Xamarin.GCSViews
             var chosen = NativeAlert(text ?? "", caption ?? "", choices.Select(choice => choice.Item1).ToArray(),
                 critical);
             return chosen >= 0 && chosen < choices.Length ? choices[chosen].Item2 : choices.Last().Item2;
+        }
+
+        static NativeMenuItem[] NativeItems(ToolStripItemCollection items) =>
+            items.Cast<ToolStripItem>()
+                .Where(item => item.Available)
+                .Select(item => new NativeMenuItem
+                {
+                    Text = (item.Text ?? "").Replace("&", ""),
+                    Enabled = item.Enabled,
+                    Separator = item is ToolStripSeparator,
+                    Checked = (item as ToolStripMenuItem)?.Checked == true,
+                    Children = item is ToolStripDropDownItem parent && parent.HasDropDownItems
+                        ? NativeItems(parent.DropDownItems)
+                        : new NativeMenuItem[0],
+                    Source = item
+                })
+                .ToArray();
+
+        static bool ShowNativeContextMenu(ContextMenuStrip strip, System.Drawing.Point position)
+        {
+            if (NativePopUpMenu == null)
+                return false;
+
+            var chosen = NativePopUpMenu(NativeItems(strip.Items), position.X, position.Y);
+            (chosen?.Source as ToolStripItem)?.PerformClick();
+            XplatUIMine.PaintPending = true;
+            return true;
         }
 
         static string[] FilterExtensions(string filter)

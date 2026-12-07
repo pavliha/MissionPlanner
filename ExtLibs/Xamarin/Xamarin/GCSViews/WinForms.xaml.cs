@@ -499,6 +499,8 @@ namespace Xamarin.GCSViews
                         var p = focusctl.PointToClient(Form.MousePosition);
 
                         var handlectl = Control.FromHandle(handle);
+                        if (handlectl == null || (handlectl != focusctl && !focusctl.Contains(handlectl)))
+                            return;
                         var p2 = handlectl.PointToClient(Form.MousePosition);
 
                         if(focusctl is ComboBox)
