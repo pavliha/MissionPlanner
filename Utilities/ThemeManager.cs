@@ -228,7 +228,9 @@ namespace MissionPlanner.Utilities
             try
             {
                 //Get default themes from program directory (system themes are read only)
-                var themeFiles = Directory.EnumerateFiles(runningDir, "*.mpsystheme");
+                var themeFiles = new[] {runningDir, userDir}.Where(Directory.Exists)
+                    .SelectMany(dir => Directory.EnumerateFiles(dir, "*.mpsystheme"))
+                    .Select(Path.GetFileName).Distinct();
                 foreach (string currentFile in themeFiles)
                 {
                     ThemeNames.Add(Path.GetFileName(currentFile));
@@ -268,6 +270,8 @@ namespace MissionPlanner.Utilities
             if (Path.GetExtension(strThemeName).Equals(".mpsystheme", StringComparison.OrdinalIgnoreCase))
             {
                 themeFileToLoad = Settings.GetRunningDirectory() + strThemeName;
+                if (!File.Exists(themeFileToLoad))
+                    themeFileToLoad = Settings.GetUserDataDirectory() + strThemeName;
             }
             else
             {
