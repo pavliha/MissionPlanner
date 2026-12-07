@@ -112,7 +112,7 @@ namespace Xamarin.GCSViews
                 Directory.CreateDirectory(Path.Combine(data, "NoFly"));
                 StagedFiles.ToList().ForEach(file => File.WriteAllText(Path.Combine(data, file.name), file.content()));
 
-                var graphs = Path.Combine(Settings.GetRunningDirectory(), "graphs");
+                var graphs = Path.Combine(data, "graphs");
                 Directory.CreateDirectory(graphs);
                 Graphs.ToList().ForEach(name =>
                     File.WriteAllText(Path.Combine(graphs, name + ".xml"), files.ResourceManager.GetString(name)));

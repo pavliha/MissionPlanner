@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Xml;
@@ -215,10 +216,12 @@ namespace MissionPlanner.Utilities
 
             List<graphitem> items = new List<graphitem>();
 
-            log.Info("readmavgraphsxml from " + Settings.GetRunningDirectory() + Path.DirectorySeparatorChar +
-                     "graphs");
-            var files = Directory.GetFiles(Settings.GetRunningDirectory() + Path.DirectorySeparatorChar + "graphs",
-                "*.xml");
+            var files = new[] {Settings.GetRunningDirectory(), Settings.GetUserDataDirectory()}
+                .Select(directory => Path.Combine(directory, "graphs"))
+                .Distinct()
+                .Where(Directory.Exists)
+                .SelectMany(directory => Directory.GetFiles(directory, "*.xml"))
+                .ToArray();
 
             foreach (var file in files)
             {
@@ -291,7 +294,6 @@ namespace MissionPlanner.Utilities
                         foreach (Match match in matchs)
                         {
                             var temp = new displayitem();
-                            // right axis
                             if (item.EndsWith(":2"))
                                 temp.left = false;
 
