@@ -10,6 +10,8 @@ Same screens, same buttons, same workflow as on Windows. No Parallels, no Wine, 
 
 **[Download Mission Planner for macOS](https://github.com/pavliha/MissionPlanner/releases/latest)**: open the dmg, drag Mission Planner to Applications, launch.
 
+![A quadcopter flying an AUTO mission at 60 m, tracked live in Mission Planner on macOS](ExtLibs/Xamarin/Xamarin.MacOS/screenshots/flight-live.jpg)
+
 ![Flight Data screen running natively on macOS](ExtLibs/Xamarin/Xamarin.MacOS/screenshots/flight-data.jpg)
 
 ![Flight Plan screen running natively on macOS](ExtLibs/Xamarin/Xamarin.MacOS/screenshots/flight-plan.jpg)

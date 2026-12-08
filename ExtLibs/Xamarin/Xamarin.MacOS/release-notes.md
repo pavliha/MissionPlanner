@@ -2,6 +2,8 @@
 
 Same screens, same buttons, same workflow as on Windows. No Parallels, no Wine, no VM. Built on .NET 10 for Apple Silicon and Intel, signed and notarized by Apple.
 
+![A quadcopter flying an AUTO mission at 60 m, tracked live in Mission Planner on macOS](https://raw.githubusercontent.com/pavliha/MissionPlanner/master/ExtLibs/Xamarin/Xamarin.MacOS/screenshots/flight-live.jpg)
+
 ![Flight Data screen running natively on macOS](https://raw.githubusercontent.com/pavliha/MissionPlanner/master/ExtLibs/Xamarin/Xamarin.MacOS/screenshots/flight-data.jpg)
 
 ![Flight Plan screen running natively on macOS](https://raw.githubusercontent.com/pavliha/MissionPlanner/master/ExtLibs/Xamarin/Xamarin.MacOS/screenshots/flight-plan.jpg)
