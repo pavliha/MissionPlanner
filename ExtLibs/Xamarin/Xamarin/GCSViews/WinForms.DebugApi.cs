@@ -59,7 +59,14 @@ namespace Xamarin.GCSViews
                     var reply = await DebugReplyFor(context.Request).ConfigureAwait(false);
                     context.Response.StatusCode = reply.status;
                     context.Response.ContentType = reply.type;
-                    context.Response.Close(reply.body, false);
+                    try
+                    {
+                        context.Response.Close(reply.body, true);
+                    }
+                    catch (HttpListenerException)
+                    {
+                        context.Response.Abort();
+                    }
                 }
             });
         }
